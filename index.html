@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>言葉診断 — 恋ってなんだろう</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Noto+Sans+JP:wght@300;400;500&display=swap');
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8cc7a;
+      --gold-dark: #a07830;
+      --navy: #0d1b2e;
+      --navy-mid: #1a2d4a;
+      --navy-light: #243d5c;
+      --offwhite: #f5f0e8;
+      --offwhite-dim: #e8e0d0;
+      --text-light: #f0ead8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--navy);
+      color: var(--offwhite);
+      font-family: 'Noto Sans JP', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Layout ─────────────────────────────── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 40px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    /* gold corner accents */
+    .screen::before,
+    .screen::after {
+      content: '';
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border-color: var(--gold);
+      border-style: solid;
+      opacity: 0.4;
+    }
+    .screen::before { top: 24px; left: 24px; border-width: 1px 0 0 1px; }
+    .screen::after  { bottom: 24px; right: 24px; border-width: 0 1px 1px 0; }
+
+    /* ─── Gold rule ──────────────────────────── */
+    .rule {
+      width: 48px;
+      height: 1px;
+      background: var(--gold);
+      margin: 20px auto;
+    }
+
+    /* ─── Typography ─────────────────────────── */
+    .label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(22px, 6vw, 32px);
+      font-weight: 300;
+      line-height: 1.6;
+      letter-spacing: 0.05em;
+      color: var(--offwhite);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--offwhite-dim);
+      letter-spacing: 0.08em;
+      max-width: 300px;
+    }
+
+    /* ─── Button ─────────────────────────────── */
+    .btn-primary {
+      display: inline-block;
+      margin-top: 40px;
+      padding: 14px 40px;
+      border: 1px solid var(--gold);
+      background: transparent;
+      color: var(--gold);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      transition: background 0.3s, color 0.3s;
+      text-decoration: none;
+    }
+    .btn-primary:hover,
+    .btn-primary:active {
+      background: var(--gold);
+      color: var(--navy);
+    }
+
+    /* ─── Progress bar ───────────────────────── */
+    .progress-wrap {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--navy-light);
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--gold);
+      transition: width 0.4s ease;
+    }
+
+    /* ─── Question screen ────────────────────── */
+    .q-step {
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      margin-bottom: 28px;
+    }
+
+    .q-text {
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(17px, 4.5vw, 22px);
+      font-weight: 300;
+      line-height: 1.7;
+      letter-spacing: 0.06em;
+      color: var(--offwhite);
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 36px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .choice-btn {
+      padding: 16px 20px;
+      border: 1px solid var(--navy-light);
+      background: var(--navy-mid);
+      color: var(--offwhite-dim);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.25s, background 0.25s, color 0.25s;
+    }
+    .choice-btn:hover,
+    .choice-btn:active {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.08);
+      color: var(--offwhite);
+    }
+
+    /* ─── Result screen ──────────────────────── */
+    .philosopher {
+      font-size: 11px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .quote-text {
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 300;
+      line-height: 1.75;
+      letter-spacing: 0.06em;
+      color: var(--offwhite);
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .quote-source {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--gold-dark);
+      margin-top: 12px;
+    }
+
+    .quote-desc {
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--offwhite-dim);
+      max-width: 320px;
+      margin: 0 auto;
+      letter-spacing: 0.04em;
+    }
+
+    /* ─── Card screen ────────────────────────── */
+    .card-visual {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 85.6 / 54;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #1c2f4a 0%, #0d1b2e 40%, #1a2510 70%, #0d1b2e 100%);
+      border: 1px solid var(--gold);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
+    .card-visual::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 30% 40%, rgba(201,168,76,0.12) 0%, transparent 60%);
+    }
+    .card-chip {
+      position: absolute;
+      top: 28%;
+      left: 8%;
+      width: 13%;
+      aspect-ratio: 1.35;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      border-radius: 2px;
+      opacity: 0.85;
+    }
+    .card-logo {
+      position: absolute;
+      bottom: 16%;
+      right: 6%;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: clamp(9px, 2.5vw, 13px);
+      letter-spacing: 0.15em;
+      color: var(--gold);
+      opacity: 0.8;
+    }
+    .card-quote-overlay {
+      position: absolute;
+      bottom: 30%;
+      left: 8%;
+      right: 22%;
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(7px, 1.8vw, 10px);
+      color: rgba(245,240,232,0.55);
+      letter-spacing: 0.05em;
+      line-height: 1.5;
+    }
+    .card-stripe {
+      position: absolute;
+      top: 30%; left: 0; right: 0;
+      height: 16%;
+      background: rgba(0,0,0,0.3);
+    }
+
+    .card-copy {
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(16px, 4.5vw, 22px);
+      font-weight: 300;
+      line-height: 1.7;
+      letter-spacing: 0.08em;
+      color: var(--offwhite);
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    .card-note {
+      font-size: 11px;
+      color: var(--gold-dark);
+      letter-spacing: 0.08em;
+      margin-top: 8px;
+    }
+
+    .btn-apply {
+      display: inline-block;
+      margin-top: 28px;
+      padding: 16px 44px;
+      background: var(--gold);
+      color: var(--navy);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.3s;
+    }
+    .btn-apply:hover,
+    .btn-apply:active {
+      background: var(--gold-light);
+    }
+
+    .restart-link {
+      margin-top: 24px;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--gold-dark);
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+    }
+
+    /* ─── Fade transition ────────────────────── */
+    .fade-enter {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 1. OPENING SCREEN                           -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="screen active" id="screen-open">
+  <div class="label">Philosophy × Love</div>
+  <h1>今のあなたにぴったりな<br>言葉を、見つけよう。</h1>
+  <div class="rule"></div>
+  <p class="subtitle">
+    いくつかの問いに答えてください。<br>
+    あなたの「恋」に寄り添う<br>
+    哲学者の言葉をお届けします。
+  </p>
+  <button class="btn-primary" onclick="startQuiz()">診断をはじめる</button>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 2. QUESTION SCREEN                          -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="screen" id="screen-question">
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+  <div class="q-step" id="q-step">Q1 / 4</div>
+  <p class="q-text" id="q-text"></p>
+  <div class="choices" id="choices"></div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 3. RESULT SCREEN                            -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="screen" id="screen-result">
+  <div class="label" id="result-label">あなたへの言葉</div>
+  <div class="philosopher" id="result-philosopher"></div>
+  <p class="quote-text" id="result-quote"></p>
+  <p class="quote-source" id="result-source"></p>
+  <div class="rule"></div>
+  <p class="quote-desc" id="result-desc"></p>
+  <button class="btn-primary" onclick="showCard()">次へ</button>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 4. CARD PROPOSAL SCREEN                     -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="screen" id="screen-card">
+  <p class="card-copy" id="card-copy">この言葉を、<br>あなただけのカードに。</p>
+  <div class="rule"></div>
+
+  <div class="card-visual" id="card-visual">
+    <div class="card-chip"></div>
+    <div class="card-stripe"></div>
+    <div class="card-quote-overlay" id="card-quote-overlay"></div>
+    <div class="card-logo">MARUI × Philosophy</div>
+  </div>
+
+  <p class="card-note">＊ビジュアルはイメージです</p>
+
+  <button class="btn-apply" onclick="applyCard()">カードを申し込む</button>
+  <button class="restart-link" onclick="restartQuiz()">もう一度診断する</button>
+</section>
+
+<script>
+  /* ─── Questions ──────────────────────────── */
+  const questions = [
+    {
+      text: '恋をしているとき、あなたはどちらに近い？',
+      choices: [
+        { label: '相手のことを、ついつい考え続けてしまう', value: 'A' },
+        { label: '自分らしくいられるか気になる', value: 'B' },
+      ]
+    },
+    {
+      text: '恋が終わったとき、最初にすることは？',
+      choices: [
+        { label: 'ひとりで静かに過ごす', value: 'A' },
+        { label: '誰かに話を聞いてもらう', value: 'B' },
+      ]
+    },
+    {
+      text: '恋愛において、大切だと思うのは？',
+      choices: [
+        { label: '相手の幸せを願えること', value: 'A' },
+        { label: '対等でいられること', value: 'B' },
+      ]
+    },
+    {
+      text: '恋に迷ったとき、あなたは？',
+      choices: [
+        { label: '感情に正直に動く', value: 'A' },
+        { label: '少し立ち止まって考える', value: 'B' },
+      ]
+    },
+  ];
+
+  /* ─── Results ────────────────────────────── */
+  const results = {
+    AAAA: {
+      philosopher: 'G・W・ライプニッツ',
+      quote: '「愛するとは、自分の幸福を\n他者の幸福のなかに見出すことだ」',
+      source: '— Gottfried Wilhelm Leibniz',
+      desc: 'あなたの恋は、与えることに喜びを見出す純粋な愛。相手の笑顔が、そのままあなたの幸福になる。その優しさはきっと、誰かの光になっています。'
+    },
+    AABB: {
+      philosopher: 'アリストテレス',
+      quote: '「人は愛されるより、\n愛するほうが幸福に近い」',
+      source: '— Aristoteles',
+      desc: '深く考え、静かに愛する。あなたの恋は能動的で誠実。見返りを求めず誰かを思う力が、あなた自身を豊かにしていきます。'
+    },
+    BBAA: {
+      philosopher: 'シモーヌ・ド・ボーヴォワール',
+      quote: '「愛とは、もうひとりの自分を\n発見することではない。\n他者の中に自由を認めることだ」',
+      source: '— Simone de Beauvoir',
+      desc: '自分を失わず、相手も尊重する。あなたの恋には自立と誠実さが宿っています。対等でいようとする意志こそ、成熟した愛の形です。'
+    },
+    BBBB: {
+      philosopher: 'バールーフ・デ・スピノザ',
+      quote: '「感情を制するとは、\nその感情を理解することだ」',
+      source: '— Baruch de Spinoza',
+      desc: '恋心を客観視できるあなた。感情に飲まれず、なおかつ深く感じる。その知性的な愛し方は、長く豊かな関係を育む力を持っています。'
+    },
+    ABAB: {
+      philosopher: 'バートランド・ラッセル',
+      quote: '「嫉妬は愛の証明ではなく、\n自己不安の証明だ」',
+      source: '— Bertrand Russell',
+      desc: '揺れながらも、自分と向き合うあなた。恋の痛みを理性で昇華できる人は、より深い自己理解へと辿り着きます。'
+    },
+    default: {
+      philosopher: 'ソクラテス',
+      quote: '「無知の知——\n知らないと知ることから、\nすべての問いははじまる」',
+      source: '— Sōkratēs',
+      desc: '恋の答えはひとつではない。問い続けること自体が、あなたの誠実さの証です。その謙虚な姿勢が、深い関係を生みだします。'
+    }
+  };
+
+  /* ─── State ──────────────────────────────── */
+  let currentQ = 0;
+  let answers = [];
+  let resultData = null;
+
+  /* ─── Navigation ─────────────────────────── */
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    el.classList.remove('fade-enter');
+    void el.offsetWidth; // reflow
+    el.classList.add('fade-enter');
+  }
+
+  function startQuiz() {
+    currentQ = 0;
+    answers = [];
+    renderQuestion();
+    showScreen('screen-question');
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQ];
+    const total = questions.length;
+
+    document.getElementById('q-step').textContent = `Q${currentQ + 1} / ${total}`;
+    document.getElementById('q-text').textContent = q.text;
+    document.getElementById('progress-bar').style.width = `${(currentQ / total) * 100}%`;
+
+    const choicesEl = document.getElementById('choices');
+    choicesEl.innerHTML = '';
+    q.choices.forEach((c, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = c.label;
+      btn.addEventListener('click', () => selectAnswer(c.value));
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(value) {
+    answers.push(value);
+    if (currentQ < questions.length - 1) {
+      currentQ++;
+      renderQuestion();
+      // slight fade on question change
+      const qs = document.getElementById('screen-question');
+      qs.classList.remove('fade-enter');
+      void qs.offsetWidth;
+      qs.classList.add('fade-enter');
+    } else {
+      showResult();
+    }
+  }
+
+  /* ─── Result logic ───────────────────────── */
+  function getResult() {
+    const key = answers.join('');
+    return results[key] || results[key.slice(0,4)] || results.default;
+  }
+
+  function showResult() {
+    resultData = getResult();
+    document.getElementById('result-philosopher').textContent = resultData.philosopher;
+    document.getElementById('result-quote').textContent = resultData.quote;
+    document.getElementById('result-source').textContent = resultData.source;
+    document.getElementById('result-desc').textContent = resultData.desc;
+    showScreen('screen-result');
+  }
+
+  /* ─── Card screen ────────────────────────── */
+  function showCard() {
+    if (resultData) {
+      // Put a fragment of the quote on the card visual
+      const short = resultData.quote.replace(/\n/g, ' ').replace(/「|」/g, '').slice(0, 24) + '…';
+      document.getElementById('card-quote-overlay').textContent = short;
+    }
+    showScreen('screen-card');
+  }
+
+  function applyCard() {
+    alert('申し込みページへ移動します');
+  }
+
+  function restartQuiz() {
+    startQuiz();
+  }
+</script>
+</body>
+</html>
